@@ -9,3 +9,6 @@ dist
 .claude
 .cursor
 AGENT.md
+.env
+test-appwrite.js
+insert-users.js
