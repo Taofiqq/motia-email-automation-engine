@@ -85,7 +85,7 @@ export const handler: Handlers["UserSegmentation"] = async (
     }
 
     // Emit event with segmented users for next step
-    await emit({
+    await (emit as any)({
       topic: "users-segmented",
       data: {
         campaignId: input.campaignId,
@@ -112,7 +112,7 @@ export const handler: Handlers["UserSegmentation"] = async (
     });
 
     // Fallback to empty recipients on error
-    await emit({
+    await (emit as any)({
       topic: "users-segmented",
       data: {
         campaignId: input.campaignId,
@@ -138,7 +138,6 @@ async function getUsersBySegment(
 
     // Fetch users from Appwrite (no complex queries, just active users)
     const users = await appwriteService.getUsers(queries);
-    console.log("Raw users from Appwrite:", users);
 
     // Parse JSON fields and apply all filtering in JavaScript
     const segmentedUsers = users
@@ -172,7 +171,6 @@ async function getUsersBySegment(
         return true;
       });
 
-    console.log("Segmented users:", segmentedUsers);
     logger.info("Appwrite user segmentation completed", {
       targetAudience,
       totalUsers: users.length,
@@ -185,9 +183,7 @@ async function getUsersBySegment(
       targetAudience,
       error: error instanceof Error ? error.message : String(error),
     });
-
-    // Return fallback mock users if Appwrite fails
-    return getFallbackUsers(targetAudience, logger);
+    return [];
   }
 }
 
@@ -226,68 +222,5 @@ function parseUserFields(user: any): User {
         vipStatus: false,
       },
     };
-  }
-}
-
-function getFallbackUsers(targetAudience: AudienceType, logger: any): User[] {
-  logger.warn("Using fallback mock users due to Appwrite error");
-
-  const mockUsers: User[] = [
-    {
-      id: "user_1",
-      email: "john.doe@example.com",
-      firstName: "John",
-      lastName: "Doe",
-      status: "active",
-      preferences: { emailMarketing: true, frequency: "weekly" },
-      metadata: {
-        signupDate: "2024-01-15T10:00:00Z",
-        lastActiveDate: "2025-01-20T15:30:00Z",
-        totalPurchases: 5,
-        vipStatus: false,
-      },
-    },
-    {
-      id: "user_2",
-      email: "jane.smith@example.com",
-      firstName: "Jane",
-      lastName: "Smith",
-      status: "active",
-      preferences: { emailMarketing: true, frequency: "daily" },
-      metadata: {
-        signupDate: "2023-06-10T08:00:00Z",
-        lastActiveDate: "2025-01-21T12:00:00Z",
-        totalPurchases: 25,
-        vipStatus: true,
-      },
-    },
-    {
-      id: "user_3",
-      email: "newbie@example.com",
-      firstName: "Alex",
-      lastName: "Johnson",
-      status: "active",
-      preferences: { emailMarketing: true, frequency: "monthly" },
-      metadata: {
-        signupDate: "2025-01-18T14:00:00Z",
-        lastActiveDate: "2025-01-21T09:00:00Z",
-        totalPurchases: 0,
-        vipStatus: false,
-      },
-    },
-  ];
-
-  // Filter mock users based on target audience
-  switch (targetAudience) {
-    case "new_users":
-      return mockUsers.filter((user) => {
-        const signupDate = new Date(user.metadata.signupDate);
-        const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-        return signupDate >= sevenDaysAgo;
-      });
-    case "vip_users":
-      return mockUsers.filter((user) => user.metadata.vipStatus === true);
-    default:
-      return mockUsers;
   }
 }

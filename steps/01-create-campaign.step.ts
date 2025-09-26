@@ -15,7 +15,7 @@ export const config: ApiRouteConfig = {
     subject: z.string().min(1, "Email subject is required"),
     template: z.string().min(1, "Email template is required"),
     targetAudience: z.enum(["all", "new_users", "active_users", "vip_users"]),
-    scheduledFor: z.string().datetime().optional(), // ISO string for scheduled campaigns
+    scheduledFor: z.string().datetime().optional(),
     personalizeContent: z.boolean().default(false),
   }),
   responseSchema: {
@@ -69,7 +69,7 @@ export const handler: Handlers["CreateCampaign"] = async (
       }),
     };
 
-    // Store campaign in Appwrite instead of Motia state
+    // Store campaign in Appwrite
     const createdCampaign = await appwriteService.createCampaign(campaign);
     const campaignId = createdCampaign.$id;
     const createdAt = createdCampaign.$createdAt;

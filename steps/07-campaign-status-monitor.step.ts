@@ -8,6 +8,7 @@ interface Campaign {
   updatedAt?: string;
   triggeredAt?: string;
   completedAt?: string;
+  error?: string;
   metrics: {
     totalRecipients: number;
     sent: number;
@@ -125,7 +126,7 @@ export const handler: Handlers["CampaignStatusMonitor"] = async ({
 
     // Send aggregated alerts if any
     if (alerts.length > 0) {
-      await emit({
+      await (emit as any)({
         topic: "campaign-alert",
         data: {
           alertCount: alerts.length,
@@ -160,10 +161,10 @@ async function monitorCampaignHealth(
 
   try {
     // Get campaign analytics
-    const analytics = await state.get<CampaignAnalytics>(
+    const analytics = (await state.get(
       "campaign_analytics",
       campaign.id
-    );
+    )) as CampaignAnalytics | null;
     if (!analytics) {
       return { score: 0, alerts };
     }
@@ -264,10 +265,10 @@ async function generateHealthReport(
   logger: any
 ) {
   try {
-    const analytics = await state.get<CampaignAnalytics>(
+    const analytics = (await state.get(
       "campaign_analytics",
       campaign.id
-    );
+    )) as CampaignAnalytics | null;
 
     const healthReport = {
       campaignId: campaign.id,
@@ -353,10 +354,10 @@ async function updateCampaignCompletion(
   try {
     // Check if campaign should be marked as completed
     if (campaign.status === "sent") {
-      const analytics = await state.get<CampaignAnalytics>(
+      const analytics = (await state.get(
         "campaign_analytics",
         campaign.id
-      );
+      )) as CampaignAnalytics | null;
 
       if (
         analytics &&

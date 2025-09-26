@@ -6,7 +6,7 @@ interface BehaviorTrigger {
   userId: string;
   email: string;
   triggeredAt: string;
-  data: any;
+  data?: any;
 }
 
 interface BehavioralCampaign {
@@ -77,7 +77,7 @@ export const config: EventConfig = {
     userId: z.string(),
     email: z.string().email(),
     triggeredAt: z.string(),
-    data: z.any(),
+    data: z.any().optional(),
   }),
 };
 
@@ -85,7 +85,7 @@ export const handler: Handlers["BehavioralTriggerEngine"] = async (
   input,
   { traceId, logger, state, emit }
 ) => {
-  logger.info("Step 14 – Processing behavioral trigger", {
+  logger.info("Step 10 – Processing behavioral trigger", {
     userId: input.userId,
     triggerType: input.type,
     email: input.email,
@@ -178,12 +178,12 @@ async function getBehavioralCampaigns(
 ): Promise<BehavioralCampaign[]> {
   try {
     // Get all behavioral campaigns
-    const allCampaigns =
-      (await state.getGroup<BehavioralCampaign>("behavioral_campaigns")) || [];
+    const allCampaigns = (await state.getGroup("behavioral_campaigns")) || [];
 
     // Filter active campaigns for this trigger type
     return allCampaigns.filter(
-      (campaign) => campaign.isActive && campaign.triggerType === triggerType
+      (campaign: any) =>
+        campaign.isActive && campaign.triggerType === triggerType
     );
   } catch (error) {
     logger.error("Error fetching behavioral campaigns", { triggerType, error });
@@ -296,9 +296,9 @@ async function checkCampaignCooldown(
     const cutoffTime = new Date(Date.now() - cooldownPeriod);
 
     const recentSequences =
-      (await state.getGroup<BehavioralSequence>("behavioral_sequences")) || [];
+      (await state.getGroup("behavioral_sequences")) || [];
     const userRecentSequences = recentSequences.filter(
-      (seq) =>
+      (seq: any) =>
         seq.userId === user.id &&
         seq.campaignId === campaign.id &&
         new Date(seq.startedAt) > cutoffTime

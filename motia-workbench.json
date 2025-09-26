@@ -28,61 +28,65 @@
   {
     "id": "email-automation",
     "config": {
+      "steps/15-daily-analytics-report.step.ts": {
+        "x": 0,
+        "y": 1021
+      },
+      "steps/14-behavioral-trigger-engine.step.ts": {
+        "x": 750,
+        "y": 794
+      },
+      "steps/13-welcome-email-series.step.ts": {
+        "x": 505,
+        "y": 515
+      },
+      "steps/12-user-activity-tracker.step.ts": {
+        "x": 249,
+        "y": 860
+      },
+      "steps/11-unsubscribe-handler.step.ts": {
+        "x": -477,
+        "y": 1019
+      },
+      "steps/10-user-preference-update.step.ts": {
+        "x": -413,
+        "y": 675
+      },
+      "steps/09-user-registration-handler.step.ts": {
+        "x": -6,
+        "y": 633
+      },
+      "steps/08-webhook-handler.step.ts": {
+        "x": 0,
+        "y": 668
+      },
+      "steps/07-campaign-status-monitor.step.ts": {
+        "x": -295,
+        "y": 401
+      },
+      "steps/06-email-analytics-tracker.step.ts": {
+        "x": 1578,
+        "y": 28
+      },
       "steps/05-email-scheduler.step.ts": {
         "x": 700,
         "y": 0
+      },
+      "steps/04-email-delivery.step.ts": {
+        "x": 1050,
+        "y": 923
+      },
+      "steps/02-user-segmentation.step.ts": {
+        "x": 262,
+        "y": 162
       },
       "steps/01-create-campaign.step.ts": {
         "x": -532,
         "y": 23
       },
       "steps/03-content-personalization_step.py": {
-        "x": 234,
-        "y": 289
-      },
-      "steps/06-email-analytics-tracker.step.ts": {
-        "x": 1578,
-        "y": 28
-      },
-      "steps/07-campaign-status-monitor.step.ts": {
-        "x": -295,
-        "y": 401
-      },
-      "steps/08-webhook-handler.step.ts": {
-        "x": 1193,
-        "y": 579
-      },
-      "steps/09-user-registration-handler.step.ts": {
-        "x": 1665,
-        "y": 352
-      },
-      "steps/10-user-preference-update.step.ts": {
-        "x": -263,
-        "y": 672
-      },
-      "steps/12-user-activity-tracker.step.ts": {
-        "x": 199,
-        "y": 706
-      },
-      "steps/13-welcome-email-series.step.ts": {
-        "x": 547,
-        "y": 438
-      },
-      "steps/14-behavioral-trigger-engine.step.ts": {
-        "x": 750,
-        "y": 794
-      },
-      "steps/04-email-delivery.step.ts": {
-        "x": 1050,
-        "y": 525
-      },
-      "steps/15-daily-analytics-report.step.ts": {
-        "x": 0,
-        "y": 1021
-      },
-      "steps/02-user-segmentation.step.ts": {
-        "x": 350,
-        "y": 220
+        "x": 140,
+        "y": 379
       }
     }
   }

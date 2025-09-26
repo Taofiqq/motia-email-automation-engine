@@ -50,20 +50,6 @@ export const config: ApiRouteConfig = {
 
   method: "GET",
   path: "/unsubscribe",
-  querySchema: z.object({
-    token: z.string().min(1, "Unsubscribe token is required"),
-    reason: z
-      .enum([
-        "not_interested",
-        "too_frequent",
-        "irrelevant",
-        "never_subscribed",
-        "other",
-      ])
-      .optional(),
-    feedback: z.string().max(500).optional(),
-    confirm: z.enum(["true", "false"]).optional(),
-  }),
   responseSchema: {
     200: z.object({
       success: z.boolean(),
@@ -85,21 +71,78 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
   req,
   { logger, traceId, emit, state }
 ) => {
-  const { token, reason, feedback, confirm } = req.query;
-  const userAgent = req.headers["user-agent"] || "Unknown";
+  const { token, reason, feedback, confirm } = req.queryParams;
+  const userAgent =
+    (Array.isArray(req.headers["user-agent"])
+      ? req.headers["user-agent"][0]
+      : req.headers["user-agent"]) || "Unknown";
   const ipAddress =
-    req.headers["x-forwarded-for"] || req.headers["x-real-ip"] || "Unknown";
+    (Array.isArray(req.headers["x-forwarded-for"])
+      ? req.headers["x-forwarded-for"][0]
+      : req.headers["x-forwarded-for"]) ||
+    (Array.isArray(req.headers["x-real-ip"])
+      ? req.headers["x-real-ip"][0]
+      : req.headers["x-real-ip"]) ||
+    "Unknown";
 
-  logger.info("Step 11 – Processing unsubscribe request", {
-    token: token.substring(0, 20) + "...",
-    reason,
-    confirm,
+  // Ensure token is a string
+  const tokenStr = Array.isArray(token) ? token[0] : token;
+  const reasonStr = Array.isArray(reason) ? reason[0] : reason;
+  const feedbackStr = Array.isArray(feedback) ? feedback[0] : feedback;
+  const confirmStr = Array.isArray(confirm) ? confirm[0] : confirm;
+
+  logger.info("Step 08 – Processing unsubscribe request", {
+    token: tokenStr ? tokenStr.substring(0, 20) + "..." : "none",
+    reason: reasonStr,
+    confirm: confirmStr,
     ipAddress,
   });
 
   try {
+    // Validate required query parameters
+    if (!tokenStr || tokenStr.trim() === "") {
+      return {
+        status: 400,
+        body: {
+          success: false,
+          error: "Unsubscribe token is required",
+        },
+      };
+    }
+
+    // Validate reason if provided
+    if (
+      reasonStr &&
+      ![
+        "not_interested",
+        "too_frequent",
+        "irrelevant",
+        "never_subscribed",
+        "other",
+      ].includes(reasonStr)
+    ) {
+      return {
+        status: 400,
+        body: {
+          success: false,
+          error: "Invalid reason provided",
+        },
+      };
+    }
+
+    // Validate feedback length if provided
+    if (feedbackStr && feedbackStr.length > 500) {
+      return {
+        status: 400,
+        body: {
+          success: false,
+          error: "Feedback must be 500 characters or less",
+        },
+      };
+    }
+
     // Decode and validate token
-    const tokenData = await validateAndDecodeToken(token, state, logger);
+    const tokenData = await validateAndDecodeToken(tokenStr, state, logger);
     if (!tokenData) {
       return {
         status: 400,
@@ -141,7 +184,7 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
     }
 
     // If no confirmation yet, require confirmation
-    if (confirm !== "true") {
+    if (confirmStr !== "true") {
       logger.info("Unsubscribe confirmation required", { userId, email });
       return {
         status: 200,
@@ -158,7 +201,7 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
     // Generate unsubscribe ID
     const unsubscribeId = `unsub_${Date.now()}_${Math.random()
       .toString(36)
-      .substr(2, 9)}`;
+      .substring(2, 9)}`;
 
     // Create unsubscribe record
     const unsubscribeRecord: UnsubscribeRecord = {
@@ -167,12 +210,12 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
       email,
       campaignId,
       unsubscribedAt: new Date().toISOString(),
-      reason: reason || "not_specified",
-      feedback,
+      reason: reasonStr || "not_specified",
+      feedback: feedbackStr,
       ipAddress,
       userAgent,
       method: "one_click",
-      token,
+      token: tokenStr,
     };
 
     // Store unsubscribe record
@@ -188,13 +231,13 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
     await cancelActiveSequences(userId, state, logger);
 
     // Update segmentation counters
-    await updateUnsubscribeMetrics(campaignId, reason, state, logger);
+    await updateUnsubscribeMetrics(campaignId, reasonStr, state, logger);
 
     // Log for compliance
     await logComplianceEvent(unsubscribeRecord, state, emit, logger);
 
     // Emit unsubscribe event
-    await emit({
+    await (emit as any)({
       topic: "user-unsubscribed",
       data: {
         unsubscribeId,
@@ -208,16 +251,16 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
     });
 
     // Emit feedback if provided
-    if (feedback) {
-      await emit({
+    if (feedbackStr) {
+      await (emit as any)({
         topic: "unsubscribe-feedback",
         data: {
           unsubscribeId,
           userId,
           email,
           campaignId,
-          reason,
-          feedback,
+          reason: reasonStr,
+          feedback: feedbackStr,
           submittedAt: unsubscribeRecord.unsubscribedAt,
         },
       });
@@ -227,7 +270,7 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
       unsubscribeId,
       userId,
       email,
-      reason,
+      reason: reasonStr,
       campaignId,
     });
 
@@ -243,7 +286,7 @@ export const handler: Handlers["UnsubscribeHandler"] = async (
     };
   } catch (error) {
     logger.error("Unsubscribe processing failed", {
-      token: token.substring(0, 20) + "...",
+      token: tokenStr ? tokenStr.substring(0, 20) + "..." : "none",
       error: error instanceof Error ? error.message : String(error),
     });
 

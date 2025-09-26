@@ -1,5 +1,6 @@
 import { EventConfig, Handlers } from "motia";
 import { z } from "zod";
+import AppwriteMessagingProvider from "../services/appwrite.provider";
 
 // Email service interfaces
 interface EmailProvider {
@@ -81,7 +82,7 @@ export const handler: Handlers["EmailDelivery"] = async (
     }
 
     // Initialize email provider
-    const emailProvider = new MockEmailProvider();
+    const emailProvider = new AppwriteMessagingProvider();
 
     let successCount = 0;
     let failureCount = 0;
@@ -203,6 +204,7 @@ async function sendSingleEmail(
     };
 
     const result = await emailProvider.send(emailData);
+    console.log("result", result);
 
     if (result.success) {
       // Update email status in state
@@ -268,21 +270,6 @@ async function updateCampaignStatus(
     await state.set("campaigns", campaignId, campaign);
   }
 }
-
-// async function updateCampaignMetrics(
-//   campaignId: string,
-//   sent: number,
-//   failed: number,
-//   state: any
-// ) {
-//   const campaign = await state.get("campaigns", campaignId);
-//   if (campaign) {
-//     campaign.metrics.sent = sent;
-//     campaign.metrics.failed = failed;
-//     campaign.updatedAt = new Date().toISOString();
-//     await state.set("campaigns", campaignId, campaign);
-//   }
-// }
 
 async function updateCampaignMetrics(
   campaignId: string,
